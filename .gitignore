@@ -1,0 +1,13 @@
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+client_secret*.json
+
+# Sistema
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,388 @@
+{
+  "id": "lluviaPrincipal1",
+  "name": "Alerta de lluvia Córdoba",
+  "nodes": [
+    {
+      "id": "cada-hora",
+      "name": "Cada hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "triggerAtMinute": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "consultar-open-meteo",
+      "name": "Consultar Open-Meteo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "-31.42"
+            },
+            {
+              "name": "longitude",
+              "value": "-64.18"
+            },
+            {
+              "name": "hourly",
+              "value": "precipitation,temperature_2m,relative_humidity_2m,wind_gusts_10m"
+            },
+            {
+              "name": "past_hours",
+              "value": "24"
+            },
+            {
+              "name": "forecast_hours",
+              "value": "8"
+            },
+            {
+              "name": "timezone",
+              "value": "GMT"
+            },
+            {
+              "name": "timeformat",
+              "value": "unixtime"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "validar-datos",
+      "name": "Validar datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const h = $input.first().json.hourly;\nconst campos = {\n  precipitation:        ['precipitacion', 0, 300],\n  temperature_2m:       ['temperatura', -30, 55],\n  relative_humidity_2m: ['humedad', 0, 100],\n  wind_gusts_10m:       ['rafaga', 0, 300],\n};\n\n// 1. Estructura: están todas las variables y tienen el mismo largo\nif (!Array.isArray(h?.time) || h.time.length === 0) {\n  throw new Error('Open-Meteo no devolvió horas');\n}\nfor (const c of Object.keys(campos)) {\n  if (!Array.isArray(h[c]) || h[c].length !== h.time.length) {\n    throw new Error(`Falta o está incompleta la variable ${c}`);\n  }\n}\n\n// 2. Valores: numéricos y dentro de un rango posible\nconst errores = [];\nconst ahora = new Date().toISOString();\nconst filas = h.time.map((t, i) => {\n  const hora = new Date(t * 1000).toISOString();\n  const fila = { ciudad: 'Córdoba', hora, actualizado_en: ahora };\n  for (const [c, [nombre, min, max]] of Object.entries(campos)) {\n    const v = h[c][i];\n    if (typeof v !== 'number' || v < min || v > max) {\n      errores.push(`${nombre}=${v} (${hora})`);\n    }\n    fila[nombre] = v;\n  }\n  return fila;\n});\n\n// 3. Si algo está mal no se guarda nada y salta el aviso de falla\nif (errores.length > 0) {\n  throw new Error(`${errores.length} valores inválidos: ${errores.slice(0, 3).join('; ')}`);\n}\nreturn filas.map((json) => ({ json }));\n"
+      }
+    },
+    {
+      "id": "guardar-lecturas",
+      "name": "Guardar lecturas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "lecturas",
+          "cachedResultName": "lecturas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ciudad",
+            "hora"
+          ],
+          "schema": [
+            {
+              "id": "ciudad",
+              "displayName": "ciudad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora",
+              "displayName": "hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "precipitacion",
+              "displayName": "precipitacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "temperatura",
+              "displayName": "temperatura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "humedad",
+              "displayName": "humedad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rafaga",
+              "displayName": "rafaga",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actualizado_en",
+              "displayName": "actualizado_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "queryBatching": "transaction"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "pgLluvia00000001",
+          "name": "Postgres lluvia"
+        }
+      }
+    },
+    {
+      "id": "evaluar-lluvia",
+      "name": "Evaluar lluvia",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH parametros AS (\n    SELECT 'Córdoba'::text AS ciudad, 15.0::numeric AS umbral_mm\n),\npronostico AS (\n    SELECT p.ciudad, p.umbral_mm,\n           COALESCE(SUM(l.precipitacion), 0) AS total_mm\n    FROM parametros p\n    LEFT JOIN lecturas l\n           ON l.ciudad = p.ciudad\n          AND l.hora >  now()\n          AND l.hora <= now() + interval '6 hours'\n    GROUP BY p.ciudad, p.umbral_mm\n)\nSELECT ciudad,\n       total_mm::float8  AS total_mm,\n       umbral_mm::float8 AS umbral_mm,\n       total_mm >= umbral_mm\n       AND NOT EXISTS (\n           SELECT 1 FROM alertas a\n           WHERE a.ciudad = pronostico.ciudad\n             AND a.enviada_en > now() - interval '6 hours'\n       ) AS avisar\nFROM pronostico;\n",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "pgLluvia00000001",
+          "name": "Postgres lluvia"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "hay-que-avisar",
+      "name": "Hay que avisar",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.avisar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "avisar-por-telegram",
+      "name": "Avisar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "chatId": "REEMPLAZAR_CHAT_ID",
+        "text": "=🌧 <b>Lluvia fuerte prevista en {{ $json.ciudad }}</b>\nPróximas 6 horas: {{ $json.total_mm }} mm (umbral: {{ $json.umbral_mm }} mm).\n\nEstimación de modelo (Open-Meteo). No reemplaza las alertas oficiales del SMN.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "tgLluvia00000001",
+          "name": "Telegram lluvia"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "registrar-alerta",
+      "name": "Registrar alerta",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO alertas (ciudad, total_mm, umbral_mm)\nVALUES ($1, $2, $3)\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$('Evaluar lluvia').first().json.ciudad, $('Evaluar lluvia').first().json.total_mm, $('Evaluar lluvia').first().json.umbral_mm] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "pgLluvia00000001",
+          "name": "Postgres lluvia"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada hora": {
+      "main": [
+        [
+          {
+            "node": "Consultar Open-Meteo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Open-Meteo": {
+      "main": [
+        [
+          {
+            "node": "Validar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar datos": {
+      "main": [
+        [
+          {
+            "node": "Guardar lecturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar lecturas": {
+      "main": [
+        [
+          {
+            "node": "Evaluar lluvia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluar lluvia": {
+      "main": [
+        [
+          {
+            "node": "Hay que avisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay que avisar": {
+      "main": [
+        [
+          {
+            "node": "Avisar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Registrar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Cordoba",
+    "errorWorkflow": "lluviaErrores001"
+  },
+  "active": false
+}

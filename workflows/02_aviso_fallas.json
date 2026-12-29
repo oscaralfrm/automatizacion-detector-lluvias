@@ -1,0 +1,61 @@
+{
+  "id": "lluviaErrores001",
+  "name": "Aviso de fallas",
+  "nodes": [
+    {
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "avisar-falla",
+      "name": "Avisar falla",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "chatId": "REEMPLAZAR_CHAT_ID",
+        "text": "=⚠️ <b>Falló: {{ $json.workflow.name }}</b>\nNodo: {{ $json.execution?.lastNodeExecuted ?? 'disparador' }}\nError: {{ ($json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'sin detalle').replace(/&/g, '&amp;').replace(/</g, '&lt;').slice(0, 500) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "tgLluvia00000001",
+          "name": "Telegram lluvia"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Avisar falla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
