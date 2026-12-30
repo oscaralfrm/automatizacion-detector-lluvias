@@ -11,3 +11,8 @@ client_secret*.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Exportaciones de n8n sin limpiar (pueden traer el Chat ID)
+workflows/*
+!workflows/01_alerta_lluvia.json
+!workflows/02_aviso_fallas.json

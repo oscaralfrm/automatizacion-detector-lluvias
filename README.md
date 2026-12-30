@@ -8,7 +8,7 @@
 
 Proyecto de práctica de automatización. Cada hora consulta el pronóstico de [Open-Meteo](https://open-meteo.com/), valida los datos, los guarda en PostgreSQL, los copia a Google Sheets y avisa por Telegram si se espera lluvia fuerte en las próximas 6 horas. Si el flujo falla, también avisa.
 
-**Ver el proyecto:** [bot de Telegram](https://t.me/lluviacordobabot) · [planilla de datos (solo lectura)](https://docs.google.com/spreadsheets/d/1cfkZeWngsTATDmjQTp-etAVW5y70Uh8PJVWH6tC6FJ0/edit?usp=sharing)
+**Ver el proyecto:** [bot de Telegram](https://t.me/lluviacordobabot)
 
 > ⚠️ **Importante:** no es un sistema oficial de alertas. Para decisiones de seguridad, consultar el [Servicio Meteorológico Nacional](https://www.smn.gob.ar/alertas).
 
@@ -116,20 +116,20 @@ Requisitos: Docker, un bot de Telegram creado con [@BotFather](https://t.me/BotF
 4. En <http://localhost:5678>, importar los dos archivos de [`workflows/`](workflows/).
 5. Cargar en n8n las credenciales de PostgreSQL (host `postgres`, puerto `5432`) y de Telegram.
 6. Reemplazar `REEMPLAZAR_CHAT_ID` en los nodos de Telegram.
-7. En la configuración del flujo principal, elegir `Aviso de fallas` como *Error Workflow*.
-8. Publicar los dos flujos.
+7. En la configuración del flujo principal, elegir `Aviso de Fallas: Lluvias Córdoba` como *Error Workflow*.
+8. Configurar la copia a Google Sheets, como se explica abajo, o borrar esos dos nodos.
+9. Publicar los dos flujos.
 
 <details>
-<summary><b>Opcional: agregar la copia a Google Sheets</b></summary>
+<summary><b>Configurar la copia a Google Sheets</b></summary>
 
-Los flujos exportados no incluyen los nodos de Google Sheets, así que se agregan a mano:
+El flujo principal incluye dos nodos que copian los datos a una planilla. Para no usarla, basta con borrarlos.
 
 1. Crear una planilla con dos hojas y estos encabezados:
    - `Lluvias`: `ciudad`, `hora`, `precipitacion`, `temperatura`, `humedad`, `rafaga`, `actualizado_en`
    - `Alertas`: `id`, `ciudad`, `total_mm`, `umbral_mm`, `enviada_en`
 2. Cargar la credencial de Google Sheets (OAuth2) en n8n.
-3. Después de `Validar datos`, agregar un nodo *Append or Update Row* hacia `Lluvias`.
-4. Después de `Registrar alerta`, agregar un nodo *Append Row* hacia `Alertas`. Para tener todas las columnas, cambiar `RETURNING id` por `RETURNING *` en la consulta de ese nodo.
+3. Reemplazar `REEMPLAZAR_URL_PLANILLA` por el enlace de la planilla en los dos nodos de Google Sheets.
 
 </details>
 
