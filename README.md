@@ -10,8 +10,7 @@ Proyecto de práctica de automatización. Cada hora consulta el pronóstico de [
 
 **Ver el proyecto:** [bot de Telegram](https://t.me/lluviacordobabot) · [planilla de datos (solo lectura)](https://docs.google.com/spreadsheets/d/1cfkZeWngsTATDmjQTp-etAVW5y70Uh8PJVWH6tC6FJ0/edit?usp=sharing)
 
-> [!IMPORTANT]
-> No es un sistema oficial de alertas. Para decisiones de seguridad, consultar el [Servicio Meteorológico Nacional](https://www.smn.gob.ar/alertas).
+> ⚠️ **Importante:** no es un sistema oficial de alertas. Para decisiones de seguridad, consultar el [Servicio Meteorológico Nacional](https://www.smn.gob.ar/alertas).
 
 ![Flujo principal en n8n](docs/img/flujo.png)
 
@@ -23,7 +22,6 @@ Proyecto de práctica de automatización. Cada hora consulta el pronóstico de [
 - [Pruebas](#pruebas)
 - [Caso real: la tormenta del 29/12/2026](#caso-real-la-tormenta-del-29122026)
 - [Cómo levantarlo](#cómo-levantarlo)
-- [Seguridad](#seguridad)
 - [Limitaciones y próximos pasos](#limitaciones-y-próximos-pasos)
 
 ## El problema
@@ -135,13 +133,6 @@ Los flujos exportados no incluyen los nodos de Google Sheets, así que se agrega
 
 </details>
 
-## Seguridad
-
-- **Secretos fuera del repositorio:** la contraseña de la base está en `.env`, ignorado por Git. El token del bot y el acceso a Google se guardan cifrados en n8n.
-- **Sin exposición a la red:** n8n y PostgreSQL solo aceptan conexiones desde la propia PC (`127.0.0.1`).
-- **Flujos sin datos personales:** los archivos exportados llevan marcadores en lugar del chat real.
-- **Planilla de solo lectura:** quien tenga el enlace puede verla, pero no editarla.
-
 ## Limitaciones y próximos pasos
 
 - Los valores provienen de modelos meteorológicos, no de pluviómetros.
@@ -151,9 +142,12 @@ Los flujos exportados no incluyen los nodos de Google Sheets, así que se agrega
 
 Lo que sigue:
 
-- [ ] Sumar probabilidad de lluvia y código de tiempo.
-- [ ] Consultar varios puntos de la ciudad.
-- [ ] Comparar el pronóstico con lluvia medida por estaciones.
+- Sumar probabilidad de lluvia y código de tiempo.
+- Consultar varios puntos de la ciudad.
+- Comparar el pronóstico con lluvia medida por estaciones.
+- Poder seleccionar otras localidades.
+- Agregar nodos de compatibilidad con Power BI para analizar los datos.
+- Ampliar el proyecto con un posible modelo de predicción de inundaciones.
 
 ## Autor
 
